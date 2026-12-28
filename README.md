@@ -1,0 +1,32 @@
+# lzcc tests
+
+Regression and feature tests for the lzcc/FTLC compiler, split from the
+compiler repository. The suite was imported from `fwsGonzo/ftlc` and is run
+against the compiler under test.
+
+## Running
+
+Pass the compiler binary as the argument (an `ftlc` or `lzcc` build):
+
+```sh
+tests/run.sh /path/to/lzcc
+tests/driver.sh /path/to/lzcc
+tests/native_object/check.sh /path/to/lzcc
+```
+
+`tests/run.sh` covers the language, multi-file, issue-regression, and reject
+cases at `-O0` and `-O3`. `tests/driver.sh` checks driver options, diagnostics,
+and object/archive handling. `tests/native_object/check.sh` tests
+`--native-object` interoperability.
+
+Additional suites:
+
+- `tests/dlopen/` — shared-library loading cases (see its README).
+- `tests/regressions/` — standalone compiler regressions (see its README;
+  `check-extra.sh` is for Apple Silicon).
+- `tests/live-c.sh`, `tests/live-game.sh` — run from this repository root;
+  they use `tools/live/`.
+- `tests/repl.py` — uses `tools/repl/`.
+- `tests/emit-function.sh` — Apple Silicon `--emit-function` test.
+- `tests/bootstrap.sh <ftlc-source-dir> <seed-ftlc>` — rebuild the compiler
+  source checkout from a seed compiler before testing.
