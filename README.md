@@ -17,7 +17,8 @@ tests/native_object/check.sh /path/to/lzcc
 `tests/run.sh` covers the language, multi-file, issue-regression, and reject
 cases at `-O0` and `-O3`. `tests/driver.sh` checks driver options, diagnostics,
 and object/archive handling. `tests/native_object/check.sh` tests
-`--native-object` interoperability.
+`--native-object` interoperability; its `function_address.sh` regression can
+also be run standalone against a compiler binary.
 
 Additional suites:
 
