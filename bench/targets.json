@@ -1,0 +1,114 @@
+{
+  "schema": "lzcc-tests-bench-targets/1",
+  "targets": {
+    "x64-linux": {
+      "arch": "x64",
+      "os": "linux",
+      "output": "elf",
+      "artifact_suffix": "",
+      "capabilities": [
+        "threads",
+        "processes",
+        "filesystem",
+        "network",
+        "exceptions",
+        "rtti",
+        "simd128",
+        "x86_64"
+      ],
+      "runner_candidates": [
+        {
+          "name": "native-x64-linux",
+          "host_arch": ["x64"],
+          "command": ["{binary}"]
+        }
+      ]
+    },
+    "a64-linux": {
+      "arch": "a64",
+      "os": "linux",
+      "output": "elf",
+      "artifact_suffix": "",
+      "capabilities": [
+        "threads",
+        "processes",
+        "filesystem",
+        "network",
+        "exceptions",
+        "rtti",
+        "simd128"
+      ],
+      "runner_candidates": [
+        {
+          "name": "native-a64-linux",
+          "host_arch": ["a64"],
+          "command": ["{binary}"]
+        },
+        {
+          "name": "qemu-aarch64",
+          "host_arch": ["x64", "a64"],
+          "program": ["qemu-aarch64"],
+          "require_paths": ["/usr/aarch64-linux-gnu"],
+          "command": ["{program}", "-L", "/usr/aarch64-linux-gnu", "{binary}"]
+        }
+      ]
+    },
+    "wasm32-wasi": {
+      "arch": "wasm32",
+      "os": "wasi",
+      "output": "wasm",
+      "artifact_suffix": ".wasm",
+      "capabilities": [
+        "wasi",
+        "exceptions",
+        "rtti",
+        "simd128",
+        "bulk_memory",
+        "multi_value",
+        "reference_types"
+      ],
+      "runner_candidates": [
+        {
+          "name": "wasmtime-wasi",
+          "program": ["wasmtime", "~/.wasmtime/bin/wasmtime"],
+          "command": [
+            "{program}",
+            "run",
+            "-W",
+            "all-proposals=y",
+            "{binary}"
+          ]
+        }
+      ]
+    },
+    "wasm64-wasi": {
+      "arch": "wasm64",
+      "os": "wasi",
+      "output": "wasm",
+      "artifact_suffix": ".wasm",
+      "capabilities": [
+        "wasi",
+        "exceptions",
+        "rtti",
+        "simd128",
+        "memory64",
+        "bulk_memory",
+        "multi_value",
+        "reference_types"
+      ],
+      "runner_candidates": [
+        {
+          "name": "wasmtime-wasi",
+          "program": ["wasmtime", "~/.wasmtime/bin/wasmtime"],
+          "command": [
+            "{program}",
+            "run",
+            "-W",
+            "all-proposals=y",
+            "{binary}"
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "apps/zlib",
+  "description": "zlib 1.3.1 compress/decompress smoke and runtime benchmark.",
+  "kind": "compile_and_run",
+  "corpus": "zlib",
+  "sources": ["{corpus}/*.c", "driver.c"],
+  "include_dirs": ["{corpus}"],
+  "flags": ["-std=gnu23"],
+  "targets": ["x64-linux", "a64-linux", "wasm32-wasi", "wasm64-wasi"],
+  "matrix": {
+    "optimizations": ["-O0", "-O3"],
+    "jobs": [1, "default"]
+  },
+  "timeouts": {"compile_s": 180, "run_s": 30},
+  "repeat": {"compile": 2, "run": 3, "run_warmup": 1},
+  "run": {
+    "expected_exit": 0,
+    "expected_stdout": "zlib 2013 1611695692 334155542\n"
+  }
+}

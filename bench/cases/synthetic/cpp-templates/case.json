@@ -1,0 +1,18 @@
+{
+  "name": "synthetic/cpp-templates",
+  "description": "C++23 templates, containers, algorithms, and strings.",
+  "kind": "compile_and_run",
+  "sources": ["main.cpp"],
+  "flags": ["-std=c++23"],
+  "targets": ["x64-linux", "a64-linux", "wasm32-wasi", "wasm64-wasi"],
+  "matrix": {
+    "optimizations": ["-O0", "-O3"],
+    "jobs": [1]
+  },
+  "timeouts": {"compile_s": 90, "run_s": 10},
+  "repeat": {"compile": 2, "run": 3, "run_warmup": 1},
+  "run": {
+    "expected_exit": 0,
+    "expected_stdout": "templates:82 354014\n"
+  }
+}

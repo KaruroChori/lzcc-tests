@@ -1,0 +1,22 @@
+{
+  "name": "synthetic/shared-runtime",
+  "description": "lzcc -shared against a custom LZCC_RUNTIME_DIR and an executable loaded through an embedded rpath.",
+  "kind": "compile_and_run",
+  "sources": ["main.c", "library.c"],
+  "build": {
+    "script": "build.py",
+    "args": ["--compiler", "{compiler}", "--work", "{build}", "--opt={optimization}"],
+    "artifact": "program"
+  },
+  "targets": ["x64-linux"],
+  "matrix": {
+    "optimizations": ["-O0", "-O3"],
+    "jobs": [1]
+  },
+  "timeouts": {"compile_s": 180, "run_s": 15},
+  "repeat": {"compile": 2, "run": 3, "run_warmup": 1},
+  "run": {
+    "expected_exit": 0,
+    "expected_stdout": "shared-runtime 49\n"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "schema": "lzcc-tests-bench-corpus/1",
+  "apps": {
+    "lua": {
+      "version": "5.4.7",
+      "url": "https://www.lua.org/ftp/lua-5.4.7.tar.gz",
+      "sha256": "9fbf5e28ef86c69858f6d3d34eccc32e911c1a28b4120ff3e84aaa70cfbf1e30",
+      "archive": "tar.gz",
+      "root": "lua-5.4.7",
+      "license": "MIT",
+      "homepage": "https://www.lua.org/"
+    },
+    "zlib": {
+      "version": "1.3.1",
+      "url": "https://zlib.net/fossils/zlib-1.3.1.tar.gz",
+      "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
+      "archive": "tar.gz",
+      "root": "zlib-1.3.1",
+      "license": "Zlib",
+      "homepage": "https://zlib.net/"
+    },
+    "sqlite": {
+      "version": "3.46.0",
+      "url": "https://github.com/sqlite/sqlite/archive/refs/tags/version-3.46.0.tar.gz",
+      "sha256": "ae85b5545f6171694f4d7f915e8e87a936fcb1a56409e5fb3da89d52e3c224cc",
+      "archive": "tar.gz",
+      "root": "sqlite-version-3.46.0",
+      "license": "Public Domain",
+      "homepage": "https://www.sqlite.org/"
+    },
+    "nlohmann-json": {
+      "version": "3.11.3",
+      "files": {
+        "single_include/nlohmann/json.hpp": {
+          "url": "https://raw.githubusercontent.com/nlohmann/json/v3.11.3/single_include/nlohmann/json.hpp",
+          "sha256": "9bea4c8066ef4a1c206b2be5a36302f8926f7fdc6087af5d20b417d0cf103ea6"
+        }
+      },
+      "root": ".",
+      "license": "MIT",
+      "homepage": "https://github.com/nlohmann/json"
+    }
+  }
+}

@@ -1,0 +1,4 @@
+bench-results/
+.lzcc-bench-*/
+__pycache__/
+*.pyc

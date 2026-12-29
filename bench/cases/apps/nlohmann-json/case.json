@@ -1,0 +1,20 @@
+{
+  "name": "apps/nlohmann-json",
+  "description": "nlohmann/json 3.11.3 template-heavy parse/dump compile and runtime workload.",
+  "kind": "compile_and_run",
+  "corpus": "nlohmann-json",
+  "sources": ["main.cpp"],
+  "include_dirs": ["{corpus}/single_include"],
+  "flags": ["-std=c++23"],
+  "targets": ["x64-linux", "a64-linux", "wasm32-wasi", "wasm64-wasi"],
+  "matrix": {
+    "optimizations": ["-O0", "-O3"],
+    "jobs": [1, "default"]
+  },
+  "timeouts": {"compile_s": 240, "run_s": 30},
+  "repeat": {"compile": 2, "run": 3, "run_warmup": 1},
+  "run": {
+    "expected_exit": 0,
+    "expected_stdout": "{\"a\":\"x\",\"b\":[1,2,3],\"c\":{\"flag\":true,\"n\":4.5}}\n"
+  }
+}

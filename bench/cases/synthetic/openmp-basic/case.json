@@ -1,0 +1,19 @@
+{
+  "name": "synthetic/openmp-basic",
+  "description": "OpenMP pragma compatibility through the bundled omp plugin stub (serial semantics).",
+  "kind": "compile_and_run",
+  "sources": ["main.c"],
+  "flags": ["-std=gnu23"],
+  "requires_compiler": ["plugin:omp"],
+  "targets": ["x64-linux", "a64-linux", "wasm32-wasi", "wasm64-wasi"],
+  "matrix": {
+    "optimizations": ["-O0", "-O3"],
+    "jobs": [1]
+  },
+  "timeouts": {"compile_s": 90, "run_s": 15},
+  "repeat": {"compile": 2, "run": 3, "run_warmup": 1},
+  "run": {
+    "expected_exit": 0,
+    "expected_stdout": "openmp 299995 499500\n"
+  }
+}

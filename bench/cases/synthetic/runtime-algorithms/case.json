@@ -1,0 +1,18 @@
+{
+  "name": "synthetic/runtime-algorithms",
+  "description": "Deterministic CPU workload: sorting, sieve, string hashing, and arithmetic.",
+  "kind": "compile_and_run",
+  "sources": ["main.c"],
+  "flags": ["-std=gnu23"],
+  "targets": ["x64-linux", "a64-linux", "wasm32-wasi", "wasm64-wasi"],
+  "matrix": {
+    "optimizations": ["-O0", "-O3"],
+    "jobs": [1]
+  },
+  "timeouts": {"compile_s": 90, "run_s": 60},
+  "repeat": {"compile": 2, "run": 3, "run_warmup": 1},
+  "run": {
+    "expected_exit": 0,
+    "expected_stdout": "algorithms 2096677544567954710 9592 4134186033433081611 11301051541032813482\n"
+  }
+}

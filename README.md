@@ -31,3 +31,12 @@ Additional suites:
 - `tests/emit-function.sh` — Apple Silicon `--emit-function` test.
 - `tests/bootstrap.sh <ftlc-source-dir> <seed-ftlc>` — rebuild the compiler
   source checkout from a seed compiler before testing.
+
+## Benchmarking
+
+The benchmark and target-matrix harness lives in [`bench/`](bench/README.md). It records raw time/memory/correctness JSON traces for x86-64 Linux, arm64 Linux, and WebAssembly targets without storing baselines or regression thresholds in this repository.
+
+```sh
+python3 bench/run.py list
+python3 bench/run.py run --compiler /path/to/lzcc --targets x64-linux --profile quick
+```

@@ -1,0 +1,25 @@
+{
+  "name": "apps/sqlite",
+  "description": "SQLite 3.46.0 amalgamation: compile the large C amalgamation and run an in-memory prepared-statement/query workload.",
+  "kind": "compile_and_run",
+  "corpus": "sqlite",
+  "generate": {
+    "script": "generate.py",
+    "args": ["--corpus", "{corpus}"],
+    "timeout_s": 300
+  },
+  "sources": ["{corpus}/sqlite3.c", "driver.cpp"],
+  "include_dirs": ["{corpus}"],
+  "flags": ["-std=gnu23"],
+  "targets": ["x64-linux", "a64-linux"],
+  "matrix": {
+    "optimizations": ["-O0", "-O3"],
+    "jobs": [1, "default"]
+  },
+  "timeouts": {"compile_s": 300, "run_s": 30},
+  "repeat": {"compile": 2, "run": 3, "run_warmup": 1},
+  "run": {
+    "expected_exit": 0,
+    "expected_stdout": "sqlite 2000 999000 18000 998\n"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "synthetic/many-files",
+  "description": "Generated multi-file C program to exercise file discovery, preprocessing, and parallel front-end paths.",
+  "kind": "compile_and_run",
+  "generate": {
+    "script": "generate.py",
+    "args": ["--out", "{gen}", "--files", "12"]
+  },
+  "sources": [
+    "{gen}/main.c",
+    "{gen}/unit_00.c",
+    "{gen}/unit_01.c",
+    "{gen}/unit_02.c",
+    "{gen}/unit_03.c",
+    "{gen}/unit_04.c",
+    "{gen}/unit_05.c",
+    "{gen}/unit_06.c",
+    "{gen}/unit_07.c",
+    "{gen}/unit_08.c",
+    "{gen}/unit_09.c",
+    "{gen}/unit_10.c",
+    "{gen}/unit_11.c"
+  ],
+  "include_dirs": ["{gen}"],
+  "flags": ["-std=gnu23"],
+  "targets": ["x64-linux", "a64-linux", "wasm32-wasi", "wasm64-wasi"],
+  "matrix": {
+    "optimizations": ["-O0", "-O3"],
+    "jobs": [1, "default"]
+  },
+  "timeouts": {"compile_s": 90, "run_s": 10},
+  "repeat": {"compile": 2, "run": 3, "run_warmup": 1},
+  "run": {
+    "expected_exit": 0,
+    "expected_stdout_file": "{gen}/expected.txt"
+  }
+}

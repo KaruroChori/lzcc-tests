@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lzcc-tests trace dashboard</title>
+<style>
+:root {
+  --bg: #f5f7fb;
+  --panel: #ffffff;
+  --ink: #18212f;
+  --muted: #627086;
+  --line: #dce3ee;
+  --accent: #2563eb;
+  --accent-soft: #e8f0ff;
+  --good: #157347;
+  --good-soft: #e5f6ec;
+  --warn: #9a6700;
+  --warn-soft: #fff4ce;
+  --bad: #b42318;
+  --bad-soft: #fde8e7;
+  --skip: #475467;
+  --skip-soft: #eaecf0;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.4;
+}
+header {
+  padding: 22px 28px 12px;
+}
+header h1 { margin: 0 0 4px; font-size: 22px; }
+header p { margin: 0; color: var(--muted); }
+main { padding: 0 28px 40px; }
+.card, section {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+}
+.loaders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  margin-bottom: 14px;
+}
+.loader-card { padding: 14px 16px; }
+.loader-card h2 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.meta { margin-top: 8px; color: var(--muted); font-size: 12px; white-space: pre-wrap; }
+input[type="file"] { font: inherit; max-width: 100%; }
+#error {
+  display: none;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--bad-soft);
+  color: var(--bad);
+  border: 1px solid #f5c2bd;
+  white-space: pre-wrap;
+}
+#controls {
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: end;
+}
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.field input, .field select {
+  font: inherit;
+  color: var(--ink);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 8px;
+  min-width: 110px;
+}
+.field input[type="number"] { width: 86px; min-width: 86px; }
+.field input[type="search"] { min-width: 210px; }
+button {
+  font: inherit;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  padding: 6px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--accent); color: var(--accent); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.primary:hover { filter: brightness(0.95); color: #fff; }
+#overview { padding: 14px 16px; margin-bottom: 14px; }
+.summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.summary-card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.summary-card .label { color: var(--muted); font-size: 12px; }
+.summary-card .value { font-size: 20px; font-weight: 650; margin-top: 2px; }
+.summary-card .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.overview-col h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.mini-list { display: flex; flex-direction: column; gap: 5px; }
+.mini-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 6px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+.mini-row:hover { background: var(--accent-soft); }
+.mini-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-row .ratio { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+.empty { color: var(--muted); font-style: italic; padding: 4px 0; }
+.correctness-list { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+.change-row { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; padding: 5px 7px; border-radius: 6px; background: #f8fafc; }
+.change-row .arrow { color: var(--muted); }
+#table-section { margin-bottom: 14px; overflow: hidden; }
+.table-wrap { overflow: auto; max-height: 64vh; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th {
+  position: sticky;
+  top: 0;
+  background: #f8fafc;
+  z-index: 1;
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: #f8fbff; }
+tbody tr.selected { background: var(--accent-soft); }
+.num { text-align: right; font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+.case-name { font-weight: 600; min-width: 190px; }
+.variant { color: var(--muted); white-space: nowrap; }
+.status {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.status-ok { background: var(--good-soft); color: var(--good); }
+.status-skip { background: var(--skip-soft); color: var(--skip); }
+.status-warn { background: var(--warn-soft); color: var(--warn); }
+.status-bad { background: var(--bad-soft); color: var(--bad); }
+.ratio-good { color: var(--good); }
+.ratio-warn { background: var(--warn-soft); color: var(--warn); font-weight: 650; }
+.ratio-bad { background: var(--bad-soft); color: var(--bad); font-weight: 650; }
+#detail { padding: 14px 16px; margin-bottom: 14px; }
+#detail h2 { margin: 0 0 10px; font-size: 16px; }
+.detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.detail-card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.detail-card h3 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.detail-section { margin-top: 10px; }
+.detail-section h4 { margin: 0 0 5px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.sample-table { font-size: 12px; width: 100%; }
+.sample-table th, .sample-table td { padding: 4px 6px; }
+.sample-table th { position: static; }
+pre.excerpt {
+  margin: 4px 0 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: #101828;
+  color: #e6edf7;
+  font: 11px/1.45 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 180px;
+  overflow: auto;
+}
+.mono { font-family: var(--mono); font-size: 11px; overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+  .loaders, .overview-grid, .detail-grid, .summary-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>lzcc-tests trace dashboard</h1>
+  <p>Load two <code>lzcc-tests-bench-trace/1</code> JSON traces to compare correctness, compile time, peak memory, and runtime. Everything is processed locally in your browser.</p>
+</header>
+<main>
+  <section class="loaders">
+    <div class="card loader-card">
+      <h2>Trace A <span class="badge">baseline</span></h2>
+      <input type="file" id="file-a" accept=".json,application/json">
+      <div class="meta" id="meta-a">No trace loaded.</div>
+    </div>
+    <div class="card loader-card">
+      <h2>Trace B <span class="badge" style="background:#e5f6ec;color:#157347">candidate</span></h2>
+      <input type="file" id="file-b" accept=".json,application/json">
+      <div class="meta" id="meta-b">No trace loaded.</div>
+    </div>
+  </section>
+
+  <div id="error" role="alert"></div>
+
+  <section id="controls" hidden>
+    <label class="field">Compiler A<select id="compiler-a"></select></label>
+    <label class="field">Compiler B<select id="compiler-b"></select></label>
+    <label class="field">Search<input type="search" id="search" placeholder="case, target, status..."></label>
+    <label class="field">Target<select id="target-filter"><option value="">All</option></select></label>
+    <label class="field">Suite<select id="suite-filter"><option value="">All</option></select></label>
+    <label class="field">Show<select id="status-filter">
+      <option value="all">All records</option>
+      <option value="regressions">Correctness regressions</option>
+      <option value="fixes">Correctness fixes</option>
+      <option value="changed">Any status change</option>
+      <option value="failures">Any failure</option>
+      <option value="ok-both">Ok in both</option>
+    </select></label>
+    <label class="field">Sort<select id="sort-by">
+      <option value="case">Case name</option>
+      <option value="compile-ratio">Compile time ratio (B/A) ↓</option>
+      <option value="memory-ratio">Peak RSS ratio (B/A) ↓</option>
+      <option value="run-ratio">Runtime ratio (B/A) ↓</option>
+      <option value="compile-b">Compile time B ↓</option>
+    </select></label>
+    <label class="field">Time warn ratio<input type="number" id="time-warn" value="1.10" min="0" step="0.01"></label>
+    <label class="field">RSS warn ratio<input type="number" id="mem-warn" value="1.10" min="0" step="0.01"></label>
+    <label class="field">Run warn ratio<input type="number" id="run-warn" value="1.10" min="0" step="0.01"></label>
+    <button id="export-csv" class="primary" type="button">Download filtered CSV</button>
+  </section>
+
+  <section id="overview" hidden>
+    <div class="summary-grid" id="summary-grid"></div>
+    <div class="overview-grid">
+      <div class="overview-col">
+        <h3>Compile time regressions (B/A)</h3>
+        <div class="mini-list" id="top-compile"></div>
+      </div>
+      <div class="overview-col">
+        <h3>Peak RSS regressions (B/A)</h3>
+        <div class="mini-list" id="top-memory"></div>
+      </div>
+      <div class="overview-col">
+        <h3>Runtime regressions (B/A)</h3>
+        <div class="mini-list" id="top-runtime"></div>
+      </div>
+    </div>
+    <div class="correctness-list" id="correctness-changes"></div>
+  </section>
+
+  <section id="table-section" hidden>
+    <div class="table-wrap">
+      <table id="compare-table">
+        <thead>
+          <tr>
+            <th>Case</th>
+            <th>Variant</th>
+            <th>Target</th>
+            <th>Status A</th>
+            <th>Status B</th>
+            <th class="num">Compile A</th>
+            <th class="num">Compile B</th>
+            <th class="num">Δ Compile</th>
+            <th class="num">RSS A</th>
+            <th class="num">RSS B</th>
+            <th class="num">Δ RSS</th>
+            <th class="num">Run A</th>
+            <th class="num">Run B</th>
+            <th class="num">Δ Run</th>
+          </tr>
+        </thead>
+        <tbody id="compare-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="detail" hidden></section>
+</main>
+
+<!-- EMBEDDED_TRACES -->
+<script>
+(() => {
+  'use strict';
+
+  const SCHEMA = 'lzcc-tests-bench-trace/1';
+  const PASS_STATUSES = new Set(['ok', 'compiled-no-runner', 'skipped']);
+  const state = { a: null, b: null, rows: [], filtered: [], selectedKey: null };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+
+  function median(values) {
+    const nums = values.filter((v) => typeof v === 'number' && Number.isFinite(v)).sort((a, b) => a - b);
+    if (!nums.length) return null;
+    const mid = Math.floor(nums.length / 2);
+    return nums.length % 2 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
+  }
+
+  function sampleMetric(samples, field, divisor) {
+    const value = median((samples || []).map((s) => s[field]));
+    return value == null ? null : value / divisor;
+  }
+
+  function compileMetrics(record) {
+    const samples = record?.compile?.samples || [];
+    return {
+      samples,
+      wallMs: sampleMetric(samples, 'wall_ns', 1e6),
+      rssMb: sampleMetric(samples, 'max_rss_bytes', 1024 * 1024),
+      status: record?.compile?.status || null,
+    };
+  }
+
+  function runMetrics(record) {
+    const samples = record?.run?.samples || [];
+    return {
+      samples,
+      wallMs: sampleMetric(samples, 'wall_ns', 1e6),
+      rssMb: sampleMetric(samples, 'max_rss_bytes', 1024 * 1024),
+      status: record?.run?.status || null,
+    };
+  }
+
+  function ratio(a, b) {
+    if (a == null || b == null || !Number.isFinite(a) || !Number.isFinite(b) || a <= 0) return null;
+    return b / a;
+  }
+
+  function fmtMs(value) {
+    return value == null ? '—' : `${value.toFixed(2)} ms`;
+  }
+
+  function fmtMb(value) {
+    return value == null ? '—' : `${value.toFixed(2)} MB`;
+  }
+
+  function fmtRatio(value) {
+    return value == null ? '—' : `${value.toFixed(3)}×`;
+  }
+
+  function fmtPct(value) {
+    if (value == null) return '';
+    const pct = (value - 1) * 100;
+    return `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
+  }
+
+  function statusClass(status) {
+    if (status === 'ok') return 'status-ok';
+    if (status === 'skipped' || status === 'compiled-no-runner') return 'status-skip';
+    if (status === 'compile-failed' || status === 'run-failed') return 'status-bad';
+    return 'status-warn';
+  }
+
+  function statusBadge(status) {
+    const text = status || 'missing';
+    return `<span class="status ${statusClass(status)}">${esc(text)}</span>`;
+  }
+
+  function isPass(status) {
+    return PASS_STATUSES.has(status);
+  }
+
+  function showError(message) {
+    const box = $('error');
+    if (!message) {
+      box.style.display = 'none';
+      box.textContent = '';
+      return;
+    }
+    box.textContent = message;
+    box.style.display = 'block';
+  }
+
+  function recordKey(record) {
+    const variant = record.variant || {};
+    return [record.case, record.target, variant.optimization || '', variant.jobs ?? '']
+      .map((value) => encodeURIComponent(String(value)))
+      .join('|');
+  }
+
+  function traceCompilerLabels(trace) {
+    const labels = new Set(Object.keys(trace.compilers || {}));
+    for (const record of trace.records || []) {
+      if (record.compiler) labels.add(record.compiler);
+    }
+    return [...labels];
+  }
+
+  function traceSummary(trace) {
+    const counts = {};
+    for (const record of trace.records || []) {
+      counts[record.status || 'unknown'] = (counts[record.status || 'unknown'] || 0) + 1;
+    }
+    return counts;
+  }
+
+  function setCompilerOptions(select, labels, current) {
+    const previous = current || select.value;
+    select.innerHTML = labels.map((label) => `<option value="${esc(label)}">${esc(label)}</option>`).join('');
+    if (labels.includes(previous)) select.value = previous;
+    else if (labels.length) select.value = labels[0];
+  }
+
+  function updateMeta(slot) {
+    const entry = state[slot];
+    const meta = $(`meta-${slot}`);
+    if (!entry) {
+      meta.textContent = 'No trace loaded.';
+      return;
+    }
+    const trace = entry.trace;
+    const labels = entry.labels;
+    const selected = $(`compiler-${slot}`).value || labels[0] || '';
+    const compiler = trace.compilers?.[selected];
+    const counts = traceSummary(trace);
+    const countText = Object.entries(counts).map(([k, v]) => `${k}=${v}`).join(', ');
+    const host = trace.host || {};
+    const lines = [
+      `file: ${entry.filename}`,
+      `trace: ${trace.run_id || '?'} at ${trace.started_at || '?'}`,
+      `host: ${host.arch || '?'} ${host.machine || ''} / ${host.cpu_count ?? '?'} CPUs / ${host.platform || ''}`,
+      `measurement: ${trace.measurement?.backend || '?'} (${trace.measurement?.memory_cap_enforced ? 'cap enforced' : 'no enforced cap'})`,
+      `records: ${(trace.records || []).length} (${countText})`,
+    ];
+    if (compiler) {
+      lines.push(`compiler: ${compiler.label} | ${compiler.version}`);
+      lines.push(`sha256: ${compiler.sha256 ? compiler.sha256.slice(0, 16) + '…' : '?'} | personality: ${compiler.personality || '?'}`);
+      if (compiler.plugins && compiler.plugins.length) lines.push(`plugins: ${compiler.plugins.join(', ')}`);
+    }
+    meta.textContent = lines.join('\n');
+  }
+
+  function loadTraceObject(obj, slot, filename) {
+    if (!obj || typeof obj !== 'object') throw new Error('Trace is not a JSON object');
+    if (obj.schema !== SCHEMA) throw new Error(`Unsupported schema ${JSON.stringify(obj.schema)}; expected ${SCHEMA}`);
+    if (!Array.isArray(obj.records)) throw new Error('Trace has no records array');
+    state.selectedKey = null;
+    state[slot] = { trace: obj, filename: filename || 'trace.json', labels: traceCompilerLabels(obj) };
+    setCompilerOptions($(`compiler-${slot}`), state[slot].labels, $(`compiler-${slot}`).value);
+    state[slot].compiler = $(`compiler-${slot}`).value || state[slot].labels[0] || '';
+    updateMeta(slot);
+    render();
+  }
+
+  async function loadTraceFile(file, slot) {
+    try {
+      const text = await file.text();
+      const obj = JSON.parse(text);
+      loadTraceObject(obj, slot, file.name);
+      showError('');
+      $('file-' + slot).value = '';
+      $('file-' + slot).blur();
+    } catch (err) {
+      showError(`Could not load trace ${slot.toUpperCase()}: ${err.message || err}`);
+    }
+  }
+
+  function buildRows() {
+    const a = state.a;
+    const b = state.b;
+    if (!a || !b) return [];
+    const labelA = $('compiler-a').value || a.labels[0] || '';
+    const labelB = $('compiler-b').value || b.labels[0] || '';
+    const mapA = new Map();
+    const mapB = new Map();
+    for (const record of a.trace.records || []) {
+      if ((record.compiler || labelA) === labelA) mapA.set(recordKey(record), record);
+    }
+    for (const record of b.trace.records || []) {
+      if ((record.compiler || labelB) === labelB) mapB.set(recordKey(record), record);
+    }
+    const keys = new Set([...mapA.keys(), ...mapB.keys()]);
+    const rows = [];
+    for (const key of keys) {
+      const ra = mapA.get(key) || null;
+      const rb = mapB.get(key) || null;
+      const base = ra || rb;
+      const variant = base.variant || {};
+      const ca = compileMetrics(ra);
+      const cb = compileMetrics(rb);
+      const runA = runMetrics(ra);
+      const runB = runMetrics(rb);
+      const compileComparable = ca.status === 'ok' && cb.status === 'ok';
+      const runComparable = runA.status === 'ok' && runB.status === 'ok';
+      rows.push({
+        key,
+        case: base.case || '?',
+        suite: base.suite || (base.case || '').split('/')[0] || '',
+        target: base.target || '?',
+        optimization: variant.optimization || '?',
+        jobs: variant.jobs ?? '?',
+        statusA: ra?.status || 'missing',
+        statusB: rb?.status || 'missing',
+        a: ra,
+        b: rb,
+        compile: { a: ca, b: cb, ratio: compileComparable ? ratio(ca.wallMs, cb.wallMs) : null },
+        memory: { a: ca, b: cb, ratio: compileComparable ? ratio(ca.rssMb, cb.rssMb) : null },
+        runtime: { a: runA, b: runB, ratio: runComparable ? ratio(runA.wallMs, runB.wallMs) : null },
+      });
+    }
+    rows.sort((x, y) => x.case.localeCompare(y.case) || x.target.localeCompare(y.target) || x.optimization.localeCompare(y.optimization) || String(x.jobs).localeCompare(String(y.jobs)));
+    state.rows = rows;
+    return rows;
+  }
+
+  function filteredRows(rows) {
+    const query = $('search').value.trim().toLowerCase();
+    const target = $('target-filter').value;
+    const suite = $('suite-filter').value;
+    const statusFilter = $('status-filter').value;
+    const sortBy = $('sort-by').value;
+    const result = rows.filter((row) => {
+      if (target && row.target !== target) return false;
+      if (suite && row.suite !== suite) return false;
+      if (statusFilter === 'regressions' && !(isPass(row.statusA) && !isPass(row.statusB))) return false;
+      if (statusFilter === 'fixes' && !(!isPass(row.statusA) && isPass(row.statusB))) return false;
+      if (statusFilter === 'changed' && row.statusA === row.statusB) return false;
+      if (statusFilter === 'failures' && isPass(row.statusA) && isPass(row.statusB)) return false;
+      if (statusFilter === 'ok-both' && !(row.statusA === 'ok' && row.statusB === 'ok')) return false;
+      if (query) {
+        const hay = [row.case, row.target, row.optimization, row.jobs, row.statusA, row.statusB].join(' ').toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+    const desc = (value) => value == null ? -Infinity : value;
+    if (sortBy === 'compile-ratio') result.sort((x, y) => desc(y.compile.ratio) - desc(x.compile.ratio) || x.case.localeCompare(y.case));
+    else if (sortBy === 'memory-ratio') result.sort((x, y) => desc(y.memory.ratio) - desc(x.memory.ratio) || x.case.localeCompare(y.case));
+    else if (sortBy === 'run-ratio') result.sort((x, y) => desc(y.runtime.ratio) - desc(x.runtime.ratio) || x.case.localeCompare(y.case));
+    else if (sortBy === 'compile-b') result.sort((x, y) => desc(y.compile.b.wallMs) - desc(x.compile.b.wallMs) || x.case.localeCompare(y.case));
+    return result;
+  }
+
+  function ratioClass(value, threshold) {
+    if (value == null) return '';
+    if (value > threshold) return 'ratio-bad';
+    if (value > 1 + (threshold - 1) * 0.5) return 'ratio-warn';
+    if (value < 0.98) return 'ratio-good';
+    return '';
+  }
+
+  function ratioCell(value, threshold) {
+    if (value == null) return '<td class="num">—</td>';
+    const cls = ratioClass(value, threshold);
+    return `<td class="num ${cls}" title="${esc(fmtPct(value))}">${esc(fmtRatio(value))}</td>`;
+  }
+
+  function renderOverview(rows) {
+    const countA = {};
+    const countB = {};
+    for (const row of rows) {
+      countA[row.statusA] = (countA[row.statusA] || 0) + 1;
+      countB[row.statusB] = (countB[row.statusB] || 0) + 1;
+    }
+    const fmtCounts = (counts) => Object.entries(counts).sort().map(([k, v]) => `${k}=${v}`).join(', ') || '—';
+    const regressions = rows.filter((r) => isPass(r.statusA) && !isPass(r.statusB));
+    const fixes = rows.filter((r) => !isPass(r.statusA) && isPass(r.statusB));
+    const changed = rows.filter((r) => r.statusA !== r.statusB);
+    $('summary-grid').innerHTML = [
+      ['Rows compared', rows.length, `A: ${state.a?.filename || ''} | B: ${state.b?.filename || ''}`],
+      ['Correctness', `${regressions.length} regressed / ${fixes.length} fixed`, `${changed.length} total status changes`],
+      ['Status A', fmtCounts(countA), state.a?.trace?.compilers?.[$('compiler-a').value]?.version || ''],
+      ['Status B', fmtCounts(countB), state.b?.trace?.compilers?.[$('compiler-b').value]?.version || ''],
+    ].map(([label, value, sub]) => `<div class="summary-card"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="sub">${esc(sub)}</div></div>`).join('');
+
+    const thresholds = {
+      time: Number($('time-warn').value) || 1.1,
+      mem: Number($('mem-warn').value) || 1.1,
+      run: Number($('run-warn').value) || 1.1,
+    };
+    const topList = (metric, threshold) => {
+      const list = rows
+        .filter((r) => isPass(r.statusA) && isPass(r.statusB) && metric(r).ratio != null)
+        .sort((x, y) => metric(y).ratio - metric(x).ratio)
+        .slice(0, 5);
+      if (!list.length) return '<div class="empty">No comparable samples.</div>';
+      return list.map((row) => {
+        const m = metric(row);
+        const cls = ratioClass(m.ratio, threshold);
+        return `<div class="mini-row" data-key="${esc(row.key)}" title="${esc(row.case)} ${esc(row.target)} ${esc(row.optimization)} j=${esc(row.jobs)}">
+          <span class="name">${esc(row.case)} <span class="variant">${esc(row.target)} ${esc(row.optimization)} j=${esc(row.jobs)}</span></span>
+          <span class="ratio ${cls}">${esc(fmtRatio(m.ratio))}</span>
+        </div>`;
+      }).join('');
+    };
+    $('top-compile').innerHTML = topList((r) => r.compile, thresholds.time);
+    $('top-memory').innerHTML = topList((r) => r.memory, thresholds.mem);
+    $('top-runtime').innerHTML = topList((r) => r.runtime, thresholds.run);
+
+    const changes = rows.filter((r) => r.statusA !== r.statusB);
+    $('correctness-changes').innerHTML = changes.length ? [
+      '<h3 style="margin:0;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Status changes</h3>',
+      ...changes.map((row) => `<div class="change-row" data-key="${esc(row.key)}">
+        <span class="case-name">${esc(row.case)}</span>
+        <span class="variant">${esc(row.target)} ${esc(row.optimization)} j=${esc(row.jobs)}</span>
+        ${statusBadge(row.statusA)} <span class="arrow">→</span> ${statusBadge(row.statusB)}
+      </div>`),
+    ].join('') : '<h3 style="margin:0;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Status changes</h3><div class="empty">No correctness status changes.</div>';
+    for (const el of $('overview').querySelectorAll('[data-key]')) {
+      el.addEventListener('click', () => selectRow(el.dataset.key));
+    }
+  }
+
+  function renderTable(rows) {
+    const thresholds = {
+      time: Number($('time-warn').value) || 1.1,
+      mem: Number($('mem-warn').value) || 1.1,
+      run: Number($('run-warn').value) || 1.1,
+    };
+    $('compare-body').innerHTML = rows.map((row) => {
+      const selected = row.key === state.selectedKey ? ' class="selected"' : '';
+      return `<tr data-key="${esc(row.key)}"${selected}>
+        <td class="case-name">${esc(row.case)}</td>
+        <td class="variant">${esc(row.optimization)} · j=${esc(row.jobs)}</td>
+        <td>${esc(row.target)}</td>
+        <td>${statusBadge(row.statusA)}</td>
+        <td>${statusBadge(row.statusB)}</td>
+        <td class="num">${esc(fmtMs(row.compile.a.wallMs))}</td>
+        <td class="num">${esc(fmtMs(row.compile.b.wallMs))}</td>
+        ${ratioCell(row.compile.ratio, thresholds.time)}
+        <td class="num">${esc(fmtMb(row.memory.a.rssMb))}</td>
+        <td class="num">${esc(fmtMb(row.memory.b.rssMb))}</td>
+        ${ratioCell(row.memory.ratio, thresholds.mem)}
+        <td class="num">${esc(fmtMs(row.runtime.a.wallMs))}</td>
+        <td class="num">${esc(fmtMs(row.runtime.b.wallMs))}</td>
+        ${ratioCell(row.runtime.ratio, thresholds.run)}
+      </tr>`;
+    }).join('') || '<tr><td colspan="14" class="empty">No records match the current filters.</td></tr>';
+    for (const tr of $('compare-body').querySelectorAll('tr[data-key]')) {
+      tr.addEventListener('click', () => selectRow(tr.dataset.key));
+    }
+  }
+
+  function samplesTable(samples, mode) {
+    if (!samples || !samples.length) return '<div class="empty">No samples.</div>';
+    const rows = samples.map((sample, index) => {
+      const wall = sample.wall_ns == null ? '—' : (sample.wall_ns / 1e6).toFixed(2) + ' ms';
+      const rss = sample.max_rss_bytes == null ? '—' : (sample.max_rss_bytes / 1048576).toFixed(2) + ' MB';
+      const cpu = sample.cpu_usage_ns == null ? '—' : (sample.cpu_usage_ns / 1e6).toFixed(2) + ' ms';
+      const status = sample.timed_out ? 'timeout' : sample.signal != null ? `signal ${sample.signal}` : `exit ${sample.exit_code}`;
+      const extra = mode === 'run'
+        ? `${sample.exit_matches === false ? ' exit mismatch' : ''}${sample.stdout_matches === false ? ' stdout mismatch' : ''}`
+        : (sample.compile_success === false ? ' compile failed' : '');
+      return `<tr>
+        <td>${sample.iteration ?? index}</td>
+        <td class="num">${esc(wall)}</td>
+        <td class="num">${esc(cpu)}</td>
+        <td class="num">${esc(rss)}</td>
+        <td>${esc(status + extra)}</td>
+        <td>${esc(sample.measurement_method || '')}</td>
+      </tr>`;
+    }).join('');
+    return `<table class="sample-table"><thead><tr><th>#</th><th class="num">Wall</th><th class="num">CPU</th><th class="num">Peak RSS</th><th>Result</th><th>Method</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  function failureExcerpts(record, phase) {
+    const samples = record?.[phase]?.samples || [];
+    const failed = samples.find((s) => (phase === 'compile' ? s.compile_success === false : s.run_success === false) || s.timed_out || s.signal != null || s.exit_code !== 0);
+    if (!failed) return '';
+    const stderr = failed.stderr_excerpt ? `<div class="detail-section"><h4>stderr</h4><pre class="excerpt">${esc(failed.stderr_excerpt)}</pre></div>` : '';
+    const stdout = failed.stdout_excerpt ? `<div class="detail-section"><h4>stdout</h4><pre class="excerpt">${esc(failed.stdout_excerpt)}</pre></div>` : '';
+    return stderr + stdout;
+  }
+
+  function detailCard(title, row, side) {
+    const record = side === 'a' ? row.a : row.b;
+    const status = side === 'a' ? row.statusA : row.statusB;
+    if (!record) return `<div class="detail-card"><h3>${esc(title)} ${statusBadge(status)}</h3><div class="empty">No matching record in this trace.</div></div>`;
+    const compile = record.compile;
+    const run = record.run;
+    const compileCmd = compile?.command_template ? (Array.isArray(compile.command_template) ? compile.command_template.join(' ') : String(compile.command_template)) : '—';
+    const runCmd = run?.command_template ? (Array.isArray(run.command_template) ? run.command_template.join(' ') : String(run.command_template)) : '—';
+    const parts = [
+      `<div class="detail-card">
+        <h3>${esc(title)} ${statusBadge(status)} <span class="variant">${esc(record.compiler || '')}</span></h3>`,
+      record.skip_reason ? `<div class="detail-section"><h4>Skip reason</h4><div>${esc(record.skip_reason)}</div></div>` : '',
+      record.error ? `<div class="detail-section"><h4>Error</h4><pre class="excerpt">${esc(record.error)}</pre></div>` : '',
+      `<div class="detail-section"><h4>Compile (${esc(compile?.status || '—')})</h4><div class="mono">${esc(compileCmd)}</div>${samplesTable(compile?.samples || [], 'compile')}${failureExcerpts(record, 'compile')}</div>`,
+    ];
+    if (run) {
+      parts.push(`<div class="detail-section"><h4>Run (${esc(run.status || (run.runner_available === false ? 'missing runner' : '—'))})</h4><div class="mono">${esc(runCmd)}</div>${samplesTable(run.samples || [], 'run')}${failureExcerpts(record, 'run')}</div>`);
+      if (run.runner_reason) parts.push(`<div class="detail-section"><h4>Runner</h4><div>${esc(run.runner_reason)}</div></div>`);
+    }
+    parts.push('</div>');
+    return parts.join('');
+  }
+
+  function renderDetail(row) {
+    const panel = $('detail');
+    if (!row) {
+      panel.hidden = true;
+      panel.innerHTML = '';
+      return;
+    }
+    panel.hidden = false;
+    panel.innerHTML = `<h2>${esc(row.case)} <span class="variant">${esc(row.target)} · ${esc(row.optimization)} · j=${esc(row.jobs)}</span></h2>
+      <div class="detail-grid">
+        ${detailCard('Trace A (baseline)', row, 'a')}
+        ${detailCard('Trace B (candidate)', row, 'b')}
+      </div>`;
+  }
+
+  function selectRow(key) {
+    state.selectedKey = key;
+    const row = state.rows.find((r) => r.key === key);
+    renderTable(state.filtered);
+    renderDetail(row);
+    if ($('detail').hidden === false) $('detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function downloadCsv() {
+    const header = ['case', 'suite', 'target', 'optimization', 'jobs', 'status_a', 'status_b', 'compile_a_ms', 'compile_b_ms', 'compile_ratio', 'rss_a_mb', 'rss_b_mb', 'rss_ratio', 'run_a_ms', 'run_b_ms', 'run_ratio'];
+    const lines = [header.join(',')];
+    for (const row of state.filtered) {
+      const values = [
+        row.case, row.suite, row.target, row.optimization, row.jobs, row.statusA, row.statusB,
+        row.compile.a.wallMs, row.compile.b.wallMs, row.compile.ratio,
+        row.memory.a.rssMb, row.memory.b.rssMb, row.memory.ratio,
+        row.runtime.a.wallMs, row.runtime.b.wallMs, row.runtime.ratio,
+      ].map((v) => {
+        const text = v == null ? '' : String(v);
+        return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+      });
+      lines.push(values.join(','));
+    }
+    const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'lzcc-bench-comparison.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function render() {
+    if (!state.a || !state.b) {
+      $('controls').hidden = true;
+      $('overview').hidden = true;
+      $('table-section').hidden = true;
+      $('detail').hidden = true;
+      return;
+    }
+    const rows = buildRows();
+    $('controls').hidden = false;
+    $('overview').hidden = false;
+    $('table-section').hidden = false;
+
+    const targetFilter = $('target-filter');
+    const suiteFilter = $('suite-filter');
+    const currentTarget = targetFilter.value;
+    const currentSuite = suiteFilter.value;
+    const targets = [...new Set(rows.map((r) => r.target))].sort();
+    const suites = [...new Set(rows.map((r) => r.suite))].sort();
+    targetFilter.innerHTML = '<option value="">All</option>' + targets.map((t) => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+    suiteFilter.innerHTML = '<option value="">All</option>' + suites.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    if (targets.includes(currentTarget)) targetFilter.value = currentTarget;
+    if (suites.includes(currentSuite)) suiteFilter.value = currentSuite;
+
+    renderOverview(rows);
+    const filtered = filteredRows(rows);
+    state.filtered = filtered;
+    renderTable(filtered);
+    const selected = rows.find((r) => r.key === state.selectedKey);
+    renderDetail(selected || null);
+  }
+
+  function init() {
+    $('file-a').addEventListener('change', (event) => {
+      const file = event.target.files?.[0];
+      if (file) loadTraceFile(file, 'a');
+    });
+    $('file-b').addEventListener('change', (event) => {
+      const file = event.target.files?.[0];
+      if (file) loadTraceFile(file, 'b');
+    });
+    $('compiler-a').addEventListener('change', () => { state.a.compiler = $('compiler-a').value; updateMeta('a'); state.selectedKey = null; render(); });
+    $('compiler-b').addEventListener('change', () => { state.b.compiler = $('compiler-b').value; updateMeta('b'); state.selectedKey = null; render(); });
+    for (const id of ['search', 'target-filter', 'suite-filter', 'status-filter', 'sort-by', 'time-warn', 'mem-warn', 'run-warn']) {
+      $(id).addEventListener('input', () => render());
+      $(id).addEventListener('change', () => render());
+    }
+    $('export-csv').addEventListener('click', downloadCsv);
+    const embedded = window.__EMBEDDED_TRACES__;
+    if (embedded && typeof embedded === 'object') {
+      try {
+        if (embedded.a) loadTraceObject(embedded.a, 'a', embedded.aFilename || 'embedded A');
+        if (embedded.b) loadTraceObject(embedded.b, 'b', embedded.bFilename || 'embedded B');
+      } catch (err) {
+        showError(`Could not load embedded traces: ${err.message || err}`);
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
