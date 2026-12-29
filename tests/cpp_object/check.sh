@@ -13,8 +13,8 @@ lzcc="$out/lzcc"
 export LZCC_RUNTIME_DIR="$out/rt"
 
 for level in -O0 -O3; do
-    "$lzcc" -std=c++23 "$level" -c one.cpp -o "$out/one.o"
-    "$lzcc" -std=c++23 "$level" -c two.cpp -o "$out/two.o"
+    "$lzcc" -std=c++23 --allow-cross-tu-virtual "$level" -c one.cpp -o "$out/one.o"
+    "$lzcc" -std=c++23 --allow-cross-tu-virtual "$level" -c two.cpp -o "$out/two.o"
     "$lzcc" "$out/one.o" "$out/two.o" -o "$out/app"
     "$out/app" > "$out/out"
     printf 'init\nr=304 sum=75 counter=0 fp=32\nfini\n' | cmp - "$out/out"
