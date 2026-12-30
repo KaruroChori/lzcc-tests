@@ -78,6 +78,7 @@ class MeasurementBackend:
         stdin_path: Path | None,
         cgroup_mode: bool,
         command: list[str],
+        affinity: str | None = None,
     ) -> list[str]:
         argv = [
             sys.executable,
@@ -99,6 +100,8 @@ class MeasurementBackend:
             argv.append("--cgroup-mode")
         else:
             argv.append("--no-sampler")
+        if affinity:
+            argv += ["--affinity", affinity]
         argv.append("--")
         argv.extend(command)
         return argv
@@ -114,6 +117,7 @@ class MeasurementBackend:
         stdin_path: Path | None = None,
         env: dict[str, str] | None = None,
         force_method: str | None = None,
+        affinity: str | None = None,
     ) -> dict[str, Any]:
         stdout_path.parent.mkdir(parents=True, exist_ok=True)
         stderr_path.parent.mkdir(parents=True, exist_ok=True)
@@ -129,6 +133,7 @@ class MeasurementBackend:
             stdin_path=stdin_path,
             cgroup_mode=cgroup_mode,
             command=command,
+            affinity=affinity,
         )
         child_env = os.environ.copy()
         if env:

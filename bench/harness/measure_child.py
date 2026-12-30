@@ -23,6 +23,21 @@ from pathlib import Path
 PAGE_SIZE = os.sysconf("SC_PAGE_SIZE")
 
 
+def parse_cpu_list(spec: str) -> list[int]:
+    cpus = set()
+    for item in spec.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        if "-" in item:
+            lo, hi = (int(x) for x in item.split("-", 1))
+            cpus.update(range(lo, hi + 1))
+        else:
+            cpus.add(int(item))
+    return sorted(cpus)
+
+
+
 def read_text(path: Path) -> str:
     try:
         return path.read_text(errors="replace")
@@ -165,6 +180,7 @@ def main() -> int:
     parser.add_argument("--stdin", default=None)
     parser.add_argument("--cgroup-mode", action="store_true")
     parser.add_argument("--no-sampler", action="store_true")
+    parser.add_argument("--affinity", default=None, help="pin the measured child to this CPU list")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
 
@@ -215,6 +231,12 @@ def main() -> int:
         if args.stdin:
             stdin_handle = open(args.stdin, "rb")
             stdin = stdin_handle
+        affinity = None
+        if args.affinity:
+            affinity = parse_cpu_list(args.affinity)
+        def pin_child():
+            if affinity is not None:
+                os.sched_setaffinity(0, affinity)
         with stdout_path.open("wb") as out, stderr_path.open("wb") as err:
             start = time.monotonic_ns()
             try:
@@ -226,6 +248,7 @@ def main() -> int:
                     stderr=err,
                     env=env,
                     start_new_session=True,
+                    preexec_fn=pin_child,
                 )
             except OSError as exc:
                 payload["error"] = str(exc)
