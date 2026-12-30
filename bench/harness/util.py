@@ -205,6 +205,52 @@ def filesystem_type(path: Path) -> str | None:
     return best_type
 
 
+def parse_cpu_list(spec: str) -> list[int]:
+    cpus: set[int] = set()
+    for item in spec.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        if "-" in item:
+            lo_s, hi_s = item.split("-", 1)
+            lo, hi = int(lo_s), int(hi_s)
+            if lo < 0 or hi < lo:
+                raise ValueError(f"invalid CPU range: {item!r}")
+            cpus.update(range(lo, hi + 1))
+        else:
+            value = int(item)
+            if value < 0:
+                raise ValueError(f"invalid CPU id: {item!r}")
+            cpus.add(value)
+    if not cpus:
+        raise ValueError("empty CPU set")
+    return sorted(cpus)
+
+
+def cpu_tuning_info() -> dict[str, Any]:
+    def read(path: str) -> str | None:
+        try:
+            return Path(path).read_text(errors="replace").strip()
+        except OSError:
+            return None
+
+    governors = sorted({v for p in sorted(Path("/sys/devices/system/cpu").glob("cpu*/cpufreq/scaling_governor"))
+                        if (v := read(str(p))) is not None})
+    freqs: list[int] = []
+    for p in sorted(Path("/sys/devices/system/cpu").glob("cpu*/cpufreq/scaling_cur_freq")):
+        v = read(str(p))
+        if v and v.isdigit():
+            freqs.append(int(v))
+    info: dict[str, Any] = {
+        "scaling_governors": governors,
+        "scaling_governor": governors[0] if len(governors) == 1 else ",".join(governors),
+        "no_turbo": read("/sys/devices/system/cpu/intel_pstate/no_turbo"),
+        "scaling_cur_freq_khz_min": min(freqs) if freqs else None,
+        "scaling_cur_freq_khz_max": max(freqs) if freqs else None,
+    }
+    return info
+
+
 def host_info(work_dir: Path | None = None) -> dict[str, Any]:
     try:
         load = list(os.getloadavg())
@@ -218,10 +264,18 @@ def host_info(work_dir: Path | None = None) -> dict[str, Any]:
         "arch": normalize_arch(),
         "processor": cpu_model(),
         "cpu_count": os.cpu_count(),
+        "cpu_count_available": (len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()),
+        "cpu_affinity": (sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None),
         "mem_total_bytes": mem_total_bytes(),
         "loadavg": load,
         "python": platform.python_version(),
     }
+    tuning = cpu_tuning_info()
+    info["cpu_scaling_governor"] = tuning["scaling_governor"]
+    info["cpu_scaling_governors"] = tuning["scaling_governors"]
+    info["cpu_no_turbo"] = tuning["no_turbo"]
+    info["cpu_scaling_cur_freq_khz_min"] = tuning["scaling_cur_freq_khz_min"]
+    info["cpu_scaling_cur_freq_khz_max"] = tuning["scaling_cur_freq_khz_max"]
     if work_dir is not None:
         info["work_dir"] = str(work_dir)
         info["work_dir_fs"] = filesystem_type(work_dir)

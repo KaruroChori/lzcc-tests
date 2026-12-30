@@ -50,11 +50,19 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument("--case", action="append", metavar="PATTERN")
     run_parser.add_argument("--suite", action="append", choices=["synthetic", "apps"])
     run_parser.add_argument("--profile", choices=["quick", "full"], default="full")
+    run_parser.add_argument("--repeat-compile", type=int, default=None, help="override compile repeat count for every case")
+    run_parser.add_argument("--repeat-run", type=int, default=None, help="override run repeat count for every case")
     run_parser.add_argument("--work-dir", default=None)
     run_parser.add_argument("--cache-dir", default=None)
     run_parser.add_argument("--output", default=None, help="trace path, or '-' for stdout")
     run_parser.add_argument("--memory-cap", default=os.environ.get("LZCC_BENCH_MEMORY_CAP"))
-    run_parser.add_argument("--no-cgroup", action="store_true")
+    run_parser.add_argument("--measurement", choices=["direct", "cgroup"], default=os.environ.get("LZCC_BENCH_MEASUREMENT", "direct"),
+                            help="timing backend: direct (latency-focused, default) or cgroup (memory cap/accounting)")
+    run_parser.add_argument("--no-cgroup", action="store_true", help=argparse.SUPPRESS)
+    run_parser.add_argument("--pin-cpus", default=os.environ.get("LZCC_BENCH_CPUS"),
+                            help="pin harness and all child processes to this CPU list, e.g. 0-15")
+    run_parser.add_argument("--require-tuning", action="store_true",
+                            help="refuse to run unless all CPUs use performance governor and turbo is disabled")
     run_parser.add_argument("--offline", action="store_true")
     run_parser.add_argument("--require-runner", action="store_true")
     run_parser.add_argument("--keep-work", action="store_true")

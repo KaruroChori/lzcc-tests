@@ -113,6 +113,13 @@ def _safe_name(value: str) -> str:
     return "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in value)
 
 
+def _available_cpus() -> int:
+    try:
+        return max(1, len(os.sched_getaffinity(0)))
+    except (AttributeError, OSError):
+        return os.cpu_count() or 1
+
+
 def _compile_env(jobs: int | str = 1) -> dict[str, str]:
     env = {
         "LC_ALL": "C",
@@ -124,7 +131,7 @@ def _compile_env(jobs: int | str = 1) -> dict[str, str]:
     if isinstance(jobs, int):
         env["FTLC_JOBS"] = str(jobs)
     else:
-        env["FTLC_JOBS"] = str(os.cpu_count() or 1)
+        env["FTLC_JOBS"] = str(_available_cpus())
     return env
 
 
@@ -260,7 +267,7 @@ def _apply_placeholders(
     if optimization is not None:
         replacements["{optimization}"] = optimization
     if jobs is not None:
-        replacements["{jobs}"] = str(jobs if isinstance(jobs, int) else (os.cpu_count() or 1))
+        replacements["{jobs}"] = str(jobs if isinstance(jobs, int) else _available_cpus())
     if target_id is not None:
         replacements["{target}"] = target_id
     result = value
@@ -449,6 +456,32 @@ def run_benchmarks(args: argparse.Namespace) -> int:
     if unknown_targets:
         raise ValueError(f"unknown target(s): {unknown_targets}; available: {list(targets.keys())}")
 
+    pin_spec = getattr(args, "pin_cpus", None)
+    if pin_spec:
+        if not hasattr(os, "sched_setaffinity"):
+            raise ValueError("--pin-cpus is not supported on this platform")
+        cpus = util.parse_cpu_list(pin_spec)
+        try:
+            os.sched_setaffinity(0, cpus)
+        except OSError as exc:
+            raise ValueError(f"cannot pin benchmark to CPUs {pin_spec}: {exc}") from exc
+
+    measurement_mode = getattr(args, "measurement", "direct")
+    if getattr(args, "no_cgroup", False):
+        measurement_mode = "direct"
+    tuning = util.cpu_tuning_info()
+    if getattr(args, "require_tuning", False):
+        problems = []
+        governors = tuning.get("scaling_governors") or []
+        if not governors or any(g != "performance" for g in governors):
+            problems.append(f"scaling governors are {governors or 'unavailable'}, expected ['performance']")
+        no_turbo = tuning.get("no_turbo")
+        if no_turbo is not None and no_turbo != "1":
+            problems.append(f"intel_pstate/no_turbo is {no_turbo!r}, expected '1'")
+        if problems:
+            raise ValueError("host is not benchmark-tuned: " + "; ".join(problems) +
+                             "; run bench/tools/prepare-host.sh first")
+
     started_at = util.utc_now()
     run_id = f"{util.utc_now().replace(':', '').replace('-', '')}-{uuid.uuid4().hex[:8]}"
 
@@ -471,7 +504,7 @@ def run_benchmarks(args: argparse.Namespace) -> int:
 
     backend = metrics_mod.MeasurementBackend(
         work_root / "measure",
-        prefer_cgroup=not args.no_cgroup,
+        prefer_cgroup=measurement_mode == "cgroup",
         memory_cap_bytes=util.parse_bytes(args.memory_cap),
     )
 
@@ -490,11 +523,17 @@ def run_benchmarks(args: argparse.Namespace) -> int:
             "profile": args.profile,
             "targets": selected_target_ids,
             "require_runner": bool(args.require_runner),
+            "pin_cpus": pin_spec,
+            "effective_cpus": (sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None),
+            "require_tuning": bool(getattr(args, "require_tuning", False)),
+            "measurement_mode": measurement_mode,
             "measurement_probe": backend.probe_detail,
             "compile_env": _compile_env("default"),
             "run_env": _run_env(),
             "case_filters": args.case or [],
             "suite_filters": args.suite or [],
+            "repeat_compile_override": getattr(args, "repeat_compile", None),
+            "repeat_run_override": getattr(args, "repeat_run", None),
             "work_dir": str(work_root),
             "cache_dir": str(cache_dir),
         },
@@ -578,6 +617,16 @@ def run_benchmarks(args: argparse.Namespace) -> int:
                 case.compile_repeat = 1
                 case.run_repeat = 1
                 case.run_warmup = 0
+            repeat_compile = getattr(args, "repeat_compile", None)
+            repeat_run = getattr(args, "repeat_run", None)
+            if repeat_compile is not None:
+                if repeat_compile < 1:
+                    raise ValueError("--repeat-compile must be positive")
+                case.compile_repeat = repeat_compile
+            if repeat_run is not None:
+                if repeat_run < 1:
+                    raise ValueError("--repeat-run must be positive")
+                case.run_repeat = repeat_run
             prepared.append((case, info))
 
         for case, info in prepared:

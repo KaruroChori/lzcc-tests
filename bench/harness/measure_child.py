@@ -164,6 +164,7 @@ def main() -> int:
     parser.add_argument("--cwd", default=None)
     parser.add_argument("--stdin", default=None)
     parser.add_argument("--cgroup-mode", action="store_true")
+    parser.add_argument("--no-sampler", action="store_true")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
 
@@ -185,8 +186,9 @@ def main() -> int:
     env = os.environ.copy()
     env.pop("LZCC_BENCH_CGROUP", None)
 
+    direct_only = cg is None and args.no_sampler
     payload: dict[str, object] = {
-        "measurement_method": "cgroup_v2" if cg is not None else "process_tree",
+        "measurement_method": "cgroup_v2" if cg is not None else ("direct" if direct_only else "process_tree"),
         "command": command,
         "cwd": args.cwd,
         "timed_out": False,
@@ -232,7 +234,7 @@ def main() -> int:
                 write_result(result_path, payload)
                 return 127
 
-            if cg is None:
+            if cg is None and not direct_only:
                 sampler = TreeSampler(proc.pid)
                 sampler.start()
 

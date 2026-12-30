@@ -32,7 +32,7 @@ class MeasurementBackend:
         self.result_dir.mkdir(parents=True, exist_ok=True)
         self.memory_cap_bytes = memory_cap_bytes
         self.systemd_run = shutil.which("systemd-run") if prefer_cgroup else None
-        self.method = "process_tree"
+        self.method = "direct"
         self.probe_detail: dict[str, Any] = {}
         if prefer_cgroup:
             self._probe()
@@ -97,6 +97,8 @@ class MeasurementBackend:
             argv += ["--stdin", str(stdin_path)]
         if cgroup_mode:
             argv.append("--cgroup-mode")
+        else:
+            argv.append("--no-sampler")
         argv.append("--")
         argv.extend(command)
         return argv
@@ -196,7 +198,7 @@ class MeasurementBackend:
 
         payload["memory_cap_bytes"] = self.memory_cap_bytes
         payload["memory_cap_enforced"] = bool(method == "systemd" and self.memory_cap_bytes)
-        payload["requested_method"] = "cgroup_v2" if method == "systemd" else "process_tree"
+        payload["requested_method"] = "cgroup_v2" if method == "systemd" else "direct"
         return payload
 
     @staticmethod

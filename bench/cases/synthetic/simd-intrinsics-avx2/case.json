@@ -1,0 +1,38 @@
+{
+  "name": "synthetic/simd-intrinsics-avx2",
+  "description": "x86-64 AVX2/FMA intrinsics microbenchmark: 8-lane integer and float vector loops.",
+  "kind": "compile_and_run",
+  "sources": [
+    "main.c"
+  ],
+  "flags": [
+    "-std=gnu23",
+    "-mavx2",
+    "-mfma"
+  ],
+  "targets": [
+    "x64-linux"
+  ],
+  "matrix": {
+    "optimizations": [
+      "-O0",
+      "-O3"
+    ],
+    "jobs": [
+      1
+    ]
+  },
+  "timeouts": {
+    "compile_s": 60,
+    "run_s": 20
+  },
+  "repeat": {
+    "compile": 2,
+    "run": 5,
+    "run_warmup": 1
+  },
+  "run": {
+    "expected_exit": 0,
+    "expected_stdout": "simd-intrinsics-avx2 2315689138322648195\n"
+  }
+}
