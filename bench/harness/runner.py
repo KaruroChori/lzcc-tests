@@ -364,6 +364,7 @@ def _measure_sample(
     sample_index: int,
     sequence: int,
     artifact_paths: list[Path] | None = None,
+    affinity: str | None = None,
 ) -> dict[str, Any]:
     measured = backend.run(
         command,
@@ -373,6 +374,7 @@ def _measure_sample(
         stderr_path=stderr_path,
         stdin_path=stdin_path,
         env=env,
+        affinity=affinity,
     )
     sample: dict[str, Any] = {
         "iteration": sample_index,
@@ -874,6 +876,7 @@ def run_benchmarks(args: argparse.Namespace) -> int:
                                     env=dict(run_env),
                                     sample_index=warmup_index,
                                     sequence=next_sequence(),
+                                    affinity=(str(min(os.sched_getaffinity(0))) if hasattr(os, "sched_getaffinity") else None),
                                 )
                             all_run_ok = True
                             for iteration in range(case.run_repeat):
@@ -890,6 +893,7 @@ def run_benchmarks(args: argparse.Namespace) -> int:
                                     env=dict(run_env),
                                     sample_index=iteration,
                                     sequence=next_sequence(),
+                                    affinity=(str(min(os.sched_getaffinity(0))) if hasattr(os, "sched_getaffinity") else None),
                                 )
                                 exit_matches = (
                                     sample.get("exit_code") == case.expected_exit
