@@ -19,8 +19,12 @@
       "runner_candidates": [
         {
           "name": "native-x64-linux",
-          "host_arch": ["x64"],
-          "command": ["{binary}"]
+          "host_arch": [
+            "x64"
+          ],
+          "command": [
+            "{binary}"
+          ]
         }
       ]
     },
@@ -41,15 +45,31 @@
       "runner_candidates": [
         {
           "name": "native-a64-linux",
-          "host_arch": ["a64"],
-          "command": ["{binary}"]
+          "host_arch": [
+            "a64"
+          ],
+          "command": [
+            "{binary}"
+          ]
         },
         {
           "name": "qemu-aarch64",
-          "host_arch": ["x64", "a64"],
-          "program": ["qemu-aarch64"],
-          "require_paths": ["/usr/aarch64-linux-gnu"],
-          "command": ["{program}", "-L", "/usr/aarch64-linux-gnu", "{binary}"]
+          "host_arch": [
+            "x64",
+            "a64"
+          ],
+          "program": [
+            "qemu-aarch64"
+          ],
+          "require_paths": [
+            "/usr/aarch64-linux-gnu"
+          ],
+          "command": [
+            "{program}",
+            "-L",
+            "/usr/aarch64-linux-gnu",
+            "{binary}"
+          ]
         }
       ]
     },
@@ -69,13 +89,13 @@
       ],
       "runner_candidates": [
         {
-          "name": "wasmtime-wasi",
-          "program": ["wasmtime", "~/.wasmtime/bin/wasmtime"],
+          "name": "bun-wasi",
+          "program": [
+            "bun",
+            "~/.bun/bin/bun"
+          ],
           "command": [
             "{program}",
-            "run",
-            "-W",
-            "all-proposals=y",
             "{binary}"
           ]
         }
@@ -99,7 +119,10 @@
       "runner_candidates": [
         {
           "name": "wasmtime-wasi",
-          "program": ["wasmtime", "~/.wasmtime/bin/wasmtime"],
+          "program": [
+            "wasmtime",
+            "~/.wasmtime/bin/wasmtime"
+          ],
           "command": [
             "{program}",
             "run",

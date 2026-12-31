@@ -32,7 +32,7 @@ class MeasurementBackend:
         self.result_dir.mkdir(parents=True, exist_ok=True)
         self.memory_cap_bytes = memory_cap_bytes
         self.systemd_run = shutil.which("systemd-run") if prefer_cgroup else None
-        self.method = "process_tree"
+        self.method = "direct"
         self.probe_detail: dict[str, Any] = {}
         if prefer_cgroup:
             self._probe()
@@ -78,6 +78,7 @@ class MeasurementBackend:
         stdin_path: Path | None,
         cgroup_mode: bool,
         command: list[str],
+        affinity: str | None = None,
     ) -> list[str]:
         argv = [
             sys.executable,
@@ -97,6 +98,10 @@ class MeasurementBackend:
             argv += ["--stdin", str(stdin_path)]
         if cgroup_mode:
             argv.append("--cgroup-mode")
+        else:
+            argv.append("--no-sampler")
+        if affinity:
+            argv += ["--affinity", affinity]
         argv.append("--")
         argv.extend(command)
         return argv
@@ -112,6 +117,7 @@ class MeasurementBackend:
         stdin_path: Path | None = None,
         env: dict[str, str] | None = None,
         force_method: str | None = None,
+        affinity: str | None = None,
     ) -> dict[str, Any]:
         stdout_path.parent.mkdir(parents=True, exist_ok=True)
         stderr_path.parent.mkdir(parents=True, exist_ok=True)
@@ -127,6 +133,7 @@ class MeasurementBackend:
             stdin_path=stdin_path,
             cgroup_mode=cgroup_mode,
             command=command,
+            affinity=affinity,
         )
         child_env = os.environ.copy()
         if env:
@@ -196,7 +203,7 @@ class MeasurementBackend:
 
         payload["memory_cap_bytes"] = self.memory_cap_bytes
         payload["memory_cap_enforced"] = bool(method == "systemd" and self.memory_cap_bytes)
-        payload["requested_method"] = "cgroup_v2" if method == "systemd" else "process_tree"
+        payload["requested_method"] = "cgroup_v2" if method == "systemd" else "direct"
         return payload
 
     @staticmethod

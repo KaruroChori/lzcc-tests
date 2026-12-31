@@ -9,6 +9,45 @@ a small script or `jq`) and use correctness statuses to catch broken builds.
 The harness is Python 3 standard-library only and is intended to work on Linux
 x86-64, Linux arm64, and hosts with a WebAssembly engine installed.
 
+## Repeatable benchmark sessions
+
+Before benchmarking on a Linux host, pin the CPU set and lock CPU frequency:
+
+```sh
+# Requires sudo. The password file defaults to /tmp/svpw (the xenos host
+# stores its sudo password there); override with LZCC_BENCH_SUDO_FILE.
+bench/tools/prepare-host.sh
+
+# Pin the harness and all compiler/runtime children to a fixed CPU set, require
+# the tuned frequency state, and use the low-overhead direct timing backend.
+python3 bench/run.py run \
+  --compiler ref=/path/to/old/lzcc \
+  --compiler cand=/path/to/new/lzcc \
+  --targets x64-linux --profile full \
+  --pin-cpus 0-15 --require-tuning \
+  --measurement direct \
+  --repeat-compile 5 --repeat-run 5 \
+  --output /tmp/lzcc-trace.json
+```
+
+`--pin-cpus` sets the harness affinity with `sched_setaffinity`; all children and
+Wasm runtimes inherit it. `--require-tuning` refuses to start unless every CPU
+uses the `performance` governor and Intel `no_turbo` is `1`. The trace records
+the affinity, governors, turbo state, and measurement backend under `host` and
+`environment`.
+
+`--measurement direct` (the default) measures wall/CPU time by launching the
+command directly without a per-sample systemd scope or `/proc` sampler; this is
+the backend for latency comparisons. Use `--measurement cgroup` only when you
+need cgroup v2 memory accounting or an enforced `--memory-cap`, and compare only
+traces gathered with the same backend.
+
+Wasm runners are fixed per target so results are comparable across sessions:
+`wasm32-wasi` uses Bun (`~/.bun/bin/bun` or `bun` in `PATH`), and `wasm64-wasi`
+uses Wasmtime (`~/.wasmtime/bin/wasmtime` or `wasmtime` in `PATH`) because Bun
+1.4.4 does not support WebAssembly Memory64. Never mix runtimes within a
+comparison; re-gather older traces with the same runner.
+
 ## Quick start
 
 From the repository root:
