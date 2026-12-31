@@ -94,10 +94,95 @@ run_case() {
     return 0
 }
 
+run_multi_case() {
+    local jobs=$1
+    local log="$tmp/multi-$jobs.log"
+    local m="$tmp/multi"
+    rm -f "$sock"
+    "$cc" daemon --foreground --socket "$sock" --jobs "$jobs" > "$log" 2>&1 &
+    pid=$!
+    local ready=0
+    for _ in $(seq 1 100); do
+        if ! kill -0 "$pid" 2>/dev/null; then break; fi
+        if [ -S "$sock" ]; then ready=1; break; fi
+        sleep 0.05
+    done
+    if [ "$ready" -ne 1 ]; then
+        echo "FAIL daemon multi jobs=$jobs: daemon did not start"
+        sed 's/^/    /' "$log" | head -8
+        pid=
+        return 1
+    fi
+    local warm=5 total=25 limit=4096
+    local after_warm=
+    for i in $(seq 1 "$total"); do
+        if ! (cd "$m" && "$cc" --socket "$sock" -O0 "$m"/*.c -o "$m/out.o") > "$tmp/client.log" 2>&1; then
+            echo "FAIL daemon multi jobs=$jobs: compile $i failed"
+            sed 's/^/    /' "$tmp/client.log" | head -8
+            kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; pid=
+            return 1
+        fi
+        if ! kill -0 "$pid" 2>/dev/null; then
+            echo "FAIL daemon multi jobs=$jobs: daemon exited during compile $i"
+            sed 's/^/    /' "$log" | head -8
+            pid=
+            return 1
+        fi
+        if [ "$i" -eq "$warm" ]; then
+            after_warm=$(rss_kb)
+        fi
+    done
+    local after_final
+    after_final=$(rss_kb)
+    if [ -z "$after_warm" ] || [ -z "$after_final" ]; then
+        echo "FAIL daemon multi jobs=$jobs: could not read daemon RSS"
+        kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; pid=
+        return 1
+    fi
+    local growth=$((after_final - after_warm))
+    kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; pid=
+    if [ "$growth" -gt "$limit" ]; then
+        echo "FAIL daemon multi jobs=$jobs: RSS grew ${growth} KB over $((total - warm)) compiles (limit ${limit} KB)"
+        return 1
+    fi
+    echo "daemon multi jobs=$jobs: passed (RSS ${after_warm} KB -> ${after_final} KB)"
+    return 0
+}
+
+m="$tmp/multi"
+mkdir -p "$m"
+for i in $(seq 0 15); do
+    {
+        echo "static int helper(int x) { return x + 1; }"
+        for j in $(seq 0 119); do
+            echo "static int s${i}_${j}(int x) { return helper(x) + $i * $j; }"
+        done
+        echo "int f${i}_0(int x) { int r = 0;"
+        for j in $(seq 0 119); do
+            echo "    r += s${i}_${j}(x);"
+        done
+        echo "    return r; }"
+    } > "$m/f$i.c"
+done
+{
+    for i in $(seq 0 15); do
+        echo "int f${i}_0(int);"
+    done
+    printf 'int main(void) { return '
+    for i in $(seq 0 15); do
+        [ "$i" -gt 0 ] && printf ' + '
+        printf 'f%s_0(%s)' "$i" "$i"
+    done
+    printf '; }\n'
+} > "$m/main.c"
+
 fail=0
 for jobs in 1 4; do
     after_warm=
     run_case "$jobs" || fail=1
+done
+for jobs in 2 4; do
+    run_multi_case "$jobs" || fail=1
 done
 if [ "$fail" -ne 0 ]; then
     echo "daemon: failed"
