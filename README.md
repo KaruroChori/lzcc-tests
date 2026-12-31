@@ -25,6 +25,9 @@ Additional suites:
 - `tests/daemon/check.sh <lzcc>` — runs repeated compilations through the
   compiler daemon at `--jobs 1` and `--jobs 4` and checks that daemon RSS stays
   bounded.
+- `tests/jit/check.sh <lzcc> <lzcc-source-dir>` — builds `liblzcc.so` from the
+  compiler source and runs an in-memory expression JIT using `emit_function`
+  (x86-64 Linux).
 - `tests/dlopen/` — shared-library loading cases (see its README).
 - `tests/regressions/` — standalone compiler regressions (see its README;
   `check-extra.sh` is for Apple Silicon).
