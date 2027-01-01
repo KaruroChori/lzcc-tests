@@ -22,6 +22,8 @@ also be run standalone against a compiler binary.
 
 Additional suites:
 
+- `tests/cuda/check.sh <cuda-compiler> [arch]` — GPU kernels, OpenMP plugin, and fork
+  frontend/plugin features through the `x86_64-linux-gnu-cuda` target.
 - `tests/daemon/check.sh <lzcc>` — runs repeated compilations through the
   compiler daemon at `--jobs 1` and `--jobs 4` and checks that daemon RSS stays
   bounded.
