@@ -20,6 +20,8 @@ cc -O2 -shared -fPIC -pthread foreign.c -o "$out/libforeign.so"
 printf 'C++ cleanup\nC cleanup\n' > "$out/expected.log"
 build() { "$compiler" --native-object "${@:2}" -isystem "$out/include" -I"$out" "$level" "$1.cpp" -o "$out/$1.o"; }
 ./function_address.sh "$compiler"
+./issue70.sh "$compiler"
+./issue72.sh "$compiler"
 vulkan=() skipped=()
 if has vulkan/vulkan.h; then vulkan=(-lvulkan); else skipped+=(vulkan); fi
 if has SDL3/SDL.h && command -v glslc > /dev/null; then
