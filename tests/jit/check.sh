@@ -8,10 +8,15 @@ if [ $# -ne 2 ]; then
 fi
 compiler=$(realpath "$1") || exit 2
 srcroot=$(realpath "$2") || exit 2
-if [ "$(uname -s)" != Linux ] || [ "$(uname -m)" != x86_64 ]; then
-    echo "jit: skipped (requires x86-64 Linux)"
-    exit 0
-fi
+arch_flags=()
+case "$(uname -s):$(uname -m)" in
+    Linux:x86_64) arch_flags=(-DFTL_ARCH_X64 -DFTL_OS_LINUX) ;;
+    Linux:aarch64) arch_flags=(-DFTL_ARCH_A64 -DFTL_OS_LINUX -fsigned-char) ;;
+    *)
+        echo "jit: skipped (requires x86-64 or AArch64 Linux)"
+        exit 0
+        ;;
+esac
 [ -f "$srcroot/src/unity.cpp" ] && [ -f "$srcroot/include/lzcc/compile.hpp" ] || {
     echo "jit: source tree not found at $srcroot" >&2
     exit 2
@@ -30,7 +35,7 @@ lzcc="$out/lzcc"
 export LZCC_RUNTIME_DIR="$out/rt"
 mkdir -p "$LZCC_RUNTIME_DIR"
 
-if ! (cd "$srcroot" && FTLC_JOBS="${FTLC_JOBS:-4}" "$lzcc" --allow-cross-tu-virtual -std=c++23 -O2 \
+if ! (cd "$srcroot" && FTLC_JOBS="${FTLC_JOBS:-4}" "$lzcc" --allow-cross-tu-virtual "${arch_flags[@]}" -std=c++23 -O2 \
     -fPIC -shared -DLZCC_LIBRARY -Isrc -Ibuild/gen src/unity.cpp -o "$out/liblzcc.so") > "$out/build-lib.log" 2>&1; then
     echo "jit: FAIL could not build liblzcc.so"
     tail -n 40 "$out/build-lib.log"
