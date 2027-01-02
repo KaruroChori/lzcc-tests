@@ -20,6 +20,10 @@ for level in -O0 -O3; do
     printf 'init\nr=304 sum=75 counter=0 fp=32\nfini\n' | cmp - "$out/out"
 done
 
+"$lzcc" -std=c++23 -O2 stdout_flush.cpp -o "$out/stdout_flush"
+"$out/stdout_flush" > "$out/stdout_flush.out"
+printf 'newline\nchar\nprintf\n' | cmp - "$out/stdout_flush.out"
+
 "$lzcc" -std=c++23 -O2 -fPIC -shared plugin.cpp -o "$out/libplug.so"
 "$lzcc" -std=c++23 -O2 -c plugin_user.cpp -o "$out/plugin_user.o"
 "$lzcc" "$out/plugin_user.o" -L"$out" -lplug -Wl,-rpath,'$ORIGIN' -o "$out/plugin_app"

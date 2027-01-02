@@ -22,6 +22,7 @@ also be run standalone against a compiler binary.
 
 Additional suites:
 
+- `tests/omp/check.sh <lzcc>` — OpenMP plugin include-only, multi-TU and CMake `FindOpenMP` checks.
 - `tests/cuda/check.sh <cuda-compiler> [arch]` — GPU kernels, OpenMP plugin, and fork
   frontend/plugin features through the `x86_64-linux-gnu-cuda` target.
 - `tests/daemon/check.sh <lzcc>` — runs repeated compilations through the
